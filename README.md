@@ -384,8 +384,32 @@ docker compose down
 
 | Secret | Uso |
 | --- | --- |
-| `SNYK_TOKEN` | Autenticación con Snyk |
-| `SONAR_TOKEN` | Autenticación con SonarCloud |
+| `SNYK_TOKEN` | Autenticación con Snyk (análisis SCA en modo auditoría con reporte artifact) |
+| `SONAR_TOKEN` | Autenticación con SonarCloud (Quality Gate) |
+| `DOCKERHUB_USERNAME` | Usuario de Docker Hub para publicar y descargar `tcg-service` |
+| `DOCKERHUB_TOKEN` | Access Token de Docker Hub |
+| `EC2_HOST` | IP pública o DNS de la instancia EC2 en AWS Academy |
+| `EC2_USER` | Usuario SSH de la instancia (`ec2-user` en Amazon Linux 2023) |
+| `EC2_SSH_KEY` | Llave privada `.pem` para el despliegue por SSH/SCP |
+
+---
+
+## Despliegue continuo en AWS EC2 y monitoreo con CloudWatch
+
+### Diferencia entre `docker-compose.yml` y `docker-compose.prod.yml`
+
+- **`docker-compose.yml`**: pensado para **desarrollo local y el despliegue simulado en CI**, construyendo la imagen directamente desde `./tcg/Dockerfile` (`build:`).
+- **`docker-compose.prod.yml`**: pensado para **producción en AWS EC2**. Consume la imagen inmutable publicada en Docker Hub (`${DOCKERHUB_USERNAME}/tcg-service:${IMAGE_TAG}`), garantizando trazabilidad exacta por commit SHA (`${{ github.sha }}`), sin exponer el puerto `3306` de MySQL hacia Internet y con rotación de logs (`json-file`).
+
+### Flujo de publicación y despliegue (`main`)
+
+1. Al pasar `snyk-scan`, `test` (JaCoCo), `sonar-analysis` (SonarCloud) y `deploy-simulated` (con smoke test HTTP a `/actuator/health` y `/api/v1/productos`), el job `build-and-push` publica la imagen en Docker Hub etiquetada con `${{ github.sha }}` y `latest`.
+2. El job `deploy-ec2` copia `docker-compose.prod.yml` a `/home/ec2-user/tcg-app`, inicia sesión en Docker Hub, descarga la imagen del commit actual (`docker compose pull`), levanta los servicios (`up -d`) y valida el endpoint `/actuator/health` en el puerto `9005`.
+
+### Monitoreo y logging con AWS CloudWatch y SSM
+
+- La aplicación expone `/actuator/health`, `/actuator/info` y `/actuator/metrics` mediante `spring-boot-starter-actuator`.
+- La instancia EC2 (Amazon Linux 2023 con `LabInstanceProfile`) integra el agente **SSM** y **Amazon CloudWatch Agent** para recolectar métricas de sistema (CPU, memoria, disco) y logs de contenedores Docker, alimentando un **Dashboard** y **Alarmas** en CloudWatch.
 
 ## Uso de IA
 
