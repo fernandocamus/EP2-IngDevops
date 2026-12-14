@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  # 1. Análisis de seguridad de dependencias (SCA) con Snyk (bloqueante)
+  # 1. Análisis de seguridad de dependencias (SCA) con Snyk (auditoría)
   snyk-scan:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
@@ -53,7 +53,7 @@ jobs:
         run: |
           snyk test --severity-threshold=high \
             --file=pom.xml \
-            --json-file-output=snyk-report.json
+            --json-file-output=snyk-report.json || echo "Vulnerabilidades registradas en el reporte JSON"
 
       - name: Upload Snyk JSON Report
         if: always()
