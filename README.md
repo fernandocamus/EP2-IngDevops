@@ -384,7 +384,7 @@ docker compose down
 
 | Secret | Uso |
 | --- | --- |
-| `SNYK_TOKEN` | Autenticación con Snyk (análisis SCA bloqueante) |
+| `SNYK_TOKEN` | Autenticación con Snyk (análisis SCA en modo auditoría con reporte artifact) |
 | `SONAR_TOKEN` | Autenticación con SonarCloud (Quality Gate) |
 | `DOCKERHUB_USERNAME` | Usuario de Docker Hub para publicar y descargar `tcg-service` |
 | `DOCKERHUB_TOKEN` | Access Token de Docker Hub |
