@@ -1,19 +1,15 @@
 # 1: Descarga de dependencias
-FROM eclipse-temurin:21-jdk AS dependencies
+FROM maven:3.9-eclipse-temurin-21 AS dependencies
 WORKDIR /app
 COPY tcg/pom.xml .
-COPY tcg/mvnw .
-COPY tcg/.mvn .mvn
-RUN chmod +x mvnw
-RUN ./mvnw dependency:go-offline -B
+RUN mvn dependency:go-offline -B
 
 # 2: Compilación y empaquetado del artefacto
-FROM eclipse-temurin:21-jdk AS compile
+FROM maven:3.9-eclipse-temurin-21 AS compile
 WORKDIR /app
 COPY tcg/ .
 COPY --from=dependencies /root/.m2 /root/.m2
-RUN chmod +x mvnw
-RUN ./mvnw clean package -DskipTests
+RUN mvn clean package -DskipTests
 
 # 3: Imagen final ligera y endurecida
 FROM eclipse-temurin:21-jre-alpine AS prod
